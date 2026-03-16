@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Review: {{ event.event_name }}</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080f;--surface:#0f1119;--surface2:#161925;--border:#1f2436;
+  --accent:#1d9bf0;--green:#00ba7c;--gold:#ffd166;--red:#ef4444;--purple:#a78bfa;
+  --text:#dde1ea;--muted:#6b7280;--white:#fff;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(29,155,240,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(29,155,240,.03) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(7,8,15,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:var(--white);display:flex;align-items:center;gap:.5rem}
+.logo span{color:var(--accent)}
+.back-link{font-family:'DM Mono',monospace;font-size:.72rem;color:var(--muted);text-decoration:none;border:1px solid var(--border);padding:.3rem .8rem;border-radius:5px}
+.back-link:hover{color:var(--accent);border-color:var(--accent)}
+
+.container{max-width:900px;margin:0 auto;padding:2.5rem 2rem}
+
+.event-header{margin-bottom:2rem;padding-bottom:1.5rem;border-bottom:1px solid var(--border)}
+.event-header h1{font-family:'Syne',sans-serif;font-size:1.7rem;font-weight:800;color:var(--white);margin-bottom:.5rem}
+.meta-row{display:flex;flex-wrap:wrap;gap:.5rem}
+.meta-pill{font-family:'DM Mono',monospace;font-size:.68rem;padding:.22rem .6rem;border-radius:3px;background:rgba(255,255,255,.05);color:var(--muted)}
+
+.section-label{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--accent);letter-spacing:.12em;text-transform:uppercase;margin-bottom:.8rem}
+.section-title{font-family:'Syne',sans-serif;font-size:1.1rem;font-weight:700;color:var(--white);margin-bottom:1.2rem}
+
+.desc-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.2rem;font-size:.88rem;color:var(--text);line-height:1.7;margin-bottom:2rem}
+
+/* Draft cards */
+.drafts-grid{display:grid;gap:1rem;margin-bottom:2rem}
+.draft-card{background:var(--surface);border:2px solid var(--border);border-radius:10px;padding:1.4rem;cursor:pointer;transition:all .2s;position:relative}
+.draft-card:hover{border-color:var(--accent)}
+.draft-card.selected{border-color:var(--accent);background:rgba(29,155,240,.06)}
+.draft-card input[type=radio]{position:absolute;opacity:0;pointer-events:none}
+
+.draft-num{font-family:'DM Mono',monospace;font-size:.62rem;color:var(--muted);margin-bottom:.6rem;display:flex;justify-content:space-between;align-items:center}
+.char-count{font-size:.6rem}
+.char-ok{color:var(--green)}
+.char-warn{color:var(--gold)}
+.char-over{color:var(--red)}
+
+.draft-text{font-size:.9rem;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--text)}
+.draft-card.selected .draft-text{color:var(--white)}
+
+.selected-indicator{position:absolute;top:1rem;right:1rem;width:20px;height:20px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-size:.7rem;transition:all .2s}
+.draft-card.selected .selected-indicator{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* Custom edit */
+.custom-section{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.4rem;margin-bottom:2rem}
+.custom-section h3{font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;color:var(--white);margin-bottom:.8rem}
+textarea{width:100%;background:#0a0e13;border:1px solid var(--border);border-radius:6px;padding:.8rem 1rem;color:var(--text);font-family:'DM Mono',monospace;font-size:.82rem;line-height:1.6;resize:vertical;min-height:100px;outline:none;transition:border-color .2s}
+textarea:focus{border-color:var(--accent)}
+.char-meter{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted);text-align:right;margin-top:.3rem}
+
+/* Action buttons */
+.action-row{display:flex;gap:1rem;align-items:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;gap:.4rem;font-family:'DM Mono',monospace;font-size:.78rem;padding:.6rem 1.4rem;border-radius:7px;border:none;cursor:pointer;text-decoration:none;transition:all .2s;font-weight:500}
+.btn-approve{background:var(--green);color:#000}
+.btn-approve:hover{background:#00a86f;transform:translateY(-1px)}
+.btn-approve:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.btn-reject{background:transparent;color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.btn-reject:hover{background:rgba(239,68,68,.1)}
+.btn-regen{background:transparent;color:var(--muted);border:1px solid var(--border)}
+.btn-regen:hover{color:var(--text);border-color:var(--text)}
+
+/* Rejection panel */
+.reject-panel{display:none;background:rgba(239,68,68,.05);border:1px solid rgba(239,68,68,.2);border-radius:8px;padding:1.2rem;margin-top:1rem}
+.reject-panel.show{display:block}
+.reject-panel label{font-size:.82rem;color:var(--text);display:block;margin-bottom:.5rem}
+.reject-panel input{width:100%;background:#0a0e13;border:1px solid rgba(239,68,68,.3);border-radius:5px;padding:.55rem .8rem;color:var(--text);font-family:'DM Sans',sans-serif;font-size:.85rem;outline:none}
+.reject-panel input:focus{border-color:var(--red)}
+.reject-actions{display:flex;gap:.8rem;margin-top:.8rem}
+.btn-confirm-reject{background:var(--red);color:#fff;font-family:'DM Mono',monospace;font-size:.72rem;padding:.45rem 1rem;border-radius:5px;border:none;cursor:pointer}
+.btn-cancel{background:transparent;color:var(--muted);border:1px solid var(--border);font-family:'DM Mono',monospace;font-size:.72rem;padding:.45rem 1rem;border-radius:5px;cursor:pointer}
+
+/* Already posted/approved state */
+.state-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.5rem;margin-bottom:1.5rem}
+.tweet-final{background:#0a0e13;border:1px solid var(--border);border-radius:8px;padding:1.2rem;font-family:'DM Mono',monospace;font-size:.85rem;line-height:1.7;white-space:pre-wrap;word-break:break-word;color:var(--white);margin-top:.8rem}
+</style>
+</head>
+<body>
+<nav>
+  <div class="logo">𝕏 <span>Agent</span></div>
+  <a href="/" class="back-link">← Dashboard</a>
+</nav>
+
+<div class="container">
+  <div class="event-header">
+    <div class="section-label" style="margin-bottom:.4rem">{{ event.event_id }} · {{ event.status }}</div>
+    <h1>{{ event.event_name }}</h1>
+    <div class="meta-row" style="margin-top:.8rem">
+      <span class="meta-pill">📅 {{ event.event_date }}</span>
+      <span class="meta-pill">🕕 {{ event.event_time }}</span>
+      <span class="meta-pill">📍 {{ event.venue }}, {{ event.city }}</span>
+      <span class="meta-pill">🎤 {{ event.speaker_name }} — {{ event.speaker_title }}</span>
+      {% if event.post_schedule %}<span class="meta-pill">📤 Scheduled: {{ event.post_schedule }}</span>{% endif %}
+      <span class="meta-pill">🎨 Tone: {{ event.tone }}</span>
+    </div>
+  </div>
+
+  <div class="section-label">Event Description</div>
+  <div class="desc-box">{{ event.event_description }}</div>
+
+  {% if event.status == 'posted' %}
+  <div class="state-box">
+    <div class="section-label">✅ Posted to X</div>
+    <div style="color:var(--white);font-family:'Syne',sans-serif;font-size:1.1rem;margin-bottom:.5rem">This tweet has been posted successfully.</div>
+    {% if event.tweet_id %}<a href="https://x.com/i/web/status/{{ event.tweet_id }}" target="_blank" style="color:var(--accent);font-family:'DM Mono',monospace;font-size:.8rem">View on X →</a>{% endif %}
+    <div class="tweet-final">{{ event.approved_draft }}</div>
+  </div>
+
+  {% elif event.status == 'approved' %}
+  <div class="state-box">
+    <div class="section-label">✅ Approved — Awaiting scheduled post time</div>
+    <div class="tweet-final">{{ event.approved_draft }}</div>
+    <form method="POST" action="/post_now/{{ event.event_id }}" style="margin-top:1rem" onsubmit="return confirm('Post this tweet RIGHT NOW?')">
+      <button type="submit" class="btn btn-approve">Post Now →</button>
+    </form>
+  </div>
+
+  {% elif event.status == 'draft_sent' %}
+
+  <form method="POST" action="/approve" id="approveForm">
+    <input type="hidden" name="event_id" value="{{ event.event_id }}">
+    <input type="hidden" name="chosen_draft" id="chosen_draft_input" value="">
+
+    <div class="section-label">AI-Generated Drafts — Select one to approve</div>
+    <div class="section-title">Choose a Draft</div>
+
+    <div class="drafts-grid">
+      {% for i, draft in [(1, event.draft_1), (2, event.draft_2), (3, event.draft_3)] %}
+      {% if draft %}
+      <div class="draft-card" id="card_{{ i }}" onclick="selectDraft({{ i }})">
+        <input type="radio" name="chosen_draft" value="{{ i }}" id="draft_{{ i }}">
+        <div class="selected-indicator" id="ind_{{ i }}">✓</div>
+        <div class="draft-num">
+          <span>DRAFT {{ i }}</span>
+          <span class="char-count" id="cc_{{ i }}"></span>
+        </div>
+        <div class="draft-text">{{ draft }}</div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    </div>
+
+    <div class="custom-section">
+      <h3>✏️ Or write / edit your own version</h3>
+      <textarea name="custom_text" id="customText" placeholder="Type your custom tweet here (leave blank to use selected draft above)…" oninput="updateMeter()">{% if event.approved_draft %}{{ event.approved_draft }}{% endif %}</textarea>
+      <div class="char-meter" id="meter">0 / 280 characters</div>
+    </div>
+
+    <div class="action-row">
+      <button type="submit" class="btn btn-approve" id="approveBtn">✅ Approve & Schedule</button>
+      <button type="button" class="btn btn-reject" onclick="toggleReject()">❌ Reject</button>
+      <form method="POST" action="/regenerate/{{ event.event_id }}" style="margin:0" onsubmit="return confirm('Regenerate all drafts? This will call the AI again.')">
+        <button type="submit" class="btn btn-regen">↺ Regenerate Drafts</button>
+      </form>
+    </div>
+  </form>
+
+  <div class="reject-panel" id="rejectPanel">
+    <form method="POST" action="/reject">
+      <input type="hidden" name="event_id" value="{{ event.event_id }}">
+      <label>Reason for rejection (optional):</label>
+      <input type="text" name="reason" placeholder="e.g. Tone is off, need to rework description…">
+      <div class="reject-actions">
+        <button type="submit" class="btn-confirm-reject">Confirm Reject</button>
+        <button type="button" class="btn-cancel" onclick="toggleReject()">Cancel</button>
+      </div>
+    </form>
+  </div>
+
+  {% elif event.status == 'pending' %}
+  <div class="state-box">
+    <div class="section-label">⏳ Pending</div>
+    <p style="color:var(--muted)">The AI agent will pick this up and generate drafts shortly. Dashboard auto-refreshes.</p>
+  </div>
+
+  {% else %}
+  <div class="state-box">
+    <div class="section-label">Status: {{ event.status }}</div>
+    {% if event.notes %}<p style="color:var(--muted);font-size:.85rem">{{ event.notes }}</p>{% endif %}
+    <form method="POST" action="/regenerate/{{ event.event_id }}" style="margin-top:1rem">
+      <button type="submit" class="btn btn-regen">↺ Reset & Regenerate</button>
+    </form>
+  </div>
+  {% endif %}
+
+</div>
+
+<script>
+let selectedDraft = null;
+
+function selectDraft(n) {
+  [1,2,3].forEach(i => {
+    document.getElementById('card_'+i)?.classList.remove('selected');
+  });
+  document.getElementById('card_'+n)?.classList.add('selected');
+  document.getElementById('draft_'+n).checked = true;
+  document.getElementById('chosen_draft_input').value = n;
+  selectedDraft = n;
+}
+
+function toggleReject() {
+  document.getElementById('rejectPanel').classList.toggle('show');
+}
+
+function updateMeter() {
+  const t = document.getElementById('customText').value;
+  const len = t.length;
+  const m = document.getElementById('meter');
+  m.textContent = len + ' / 280 characters';
+  m.style.color = len > 280 ? 'var(--red)' : len > 250 ? 'var(--gold)' : 'var(--muted)';
+}
+
+// Character counts on draft cards
+{% for i, draft in [(1, event.draft_1 or ''), (2, event.draft_2 or ''), (3, event.draft_3 or '')] %}
+{% if draft %}
+(function(){
+  const el = document.getElementById('cc_{{ i }}');
+  if(!el) return;
+  const len = {{ draft|length }};
+  el.textContent = len + ' chars';
+  el.className = 'char-count ' + (len > 280 ? 'char-over' : len > 255 ? 'char-warn' : 'char-ok');
+})();
+{% endif %}
+{% endfor %}
+
+updateMeter();
+</script>
+</body>
+</html>

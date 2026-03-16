@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>X Agent — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#07080f;--surface:#0f1119;--surface2:#161925;--border:#1f2436;
+  --accent:#1d9bf0;--green:#00ba7c;--gold:#ffd166;--red:#ef4444;--purple:#a78bfa;
+  --text:#dde1ea;--muted:#6b7280;--white:#fff;
+}
+body{background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh}
+body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(rgba(29,155,240,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(29,155,240,.03) 1px,transparent 1px);background-size:44px 44px;pointer-events:none}
+
+nav{position:sticky;top:0;z-index:100;background:rgba(7,8,15,.92);backdrop-filter:blur(12px);border-bottom:1px solid var(--border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:60px}
+.logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;color:var(--white);display:flex;align-items:center;gap:.5rem}
+.logo span{color:var(--accent)}
+.nav-meta{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted)}
+
+.container{max-width:1200px;margin:0 auto;padding:2.5rem 2rem}
+
+.page-header{margin-bottom:2.5rem}
+.page-header h1{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--white);margin-bottom:.3rem}
+.page-header p{color:var(--muted);font-size:.9rem}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:1rem;margin-bottom:2.5rem}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.2rem;text-align:center}
+.stat-num{font-family:'Syne',sans-serif;font-size:2rem;font-weight:800;color:var(--white)}
+.stat-label{font-family:'DM Mono',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.1em;text-transform:uppercase;margin-top:.2rem}
+
+.events-grid{display:grid;gap:1rem}
+.event-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:1.5rem;display:grid;grid-template-columns:1fr auto;gap:1rem;align-items:start;transition:border-color .2s}
+.event-card:hover{border-color:#2a3a55}
+.event-card .top{display:flex;align-items:center;gap:.8rem;margin-bottom:.6rem}
+.event-id{font-family:'DM Mono',monospace;font-size:.65rem;color:var(--muted)}
+.event-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1.1rem;color:var(--white);margin-bottom:.25rem}
+.event-meta{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}
+.meta-pill{font-family:'DM Mono',monospace;font-size:.67rem;padding:.18rem .5rem;border-radius:3px;background:rgba(255,255,255,.05);color:var(--muted)}
+
+.status-badge{font-family:'DM Mono',monospace;font-size:.68rem;padding:.25rem .7rem;border-radius:20px;white-space:nowrap;font-weight:500}
+.status-pending   {background:rgba(255,209,102,.1);color:var(--gold);border:1px solid rgba(255,209,102,.3)}
+.status-draft_sent{background:rgba(167,139,250,.1);color:var(--purple);border:1px solid rgba(167,139,250,.3)}
+.status-approved  {background:rgba(0,186,124,.1);color:var(--green);border:1px solid rgba(0,186,124,.3)}
+.status-posted    {background:rgba(29,155,240,.1);color:var(--accent);border:1px solid rgba(29,155,240,.3)}
+.status-rejected  {background:rgba(239,68,68,.08);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.status-error     {background:rgba(239,68,68,.08);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+.status-failed    {background:rgba(239,68,68,.08);color:var(--red);border:1px solid rgba(239,68,68,.2)}
+
+.btn{display:inline-flex;align-items:center;gap:.4rem;font-family:'DM Mono',monospace;font-size:.72rem;padding:.45rem 1rem;border-radius:6px;border:none;cursor:pointer;text-decoration:none;transition:all .2s;font-weight:500}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:#1a8cd8}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:transparent;color:var(--red);border:1px solid rgba(239,68,68,.3)}
+.btn-danger:hover{background:rgba(239,68,68,.1)}
+.btn-green{background:var(--green);color:#000}
+.btn-green:hover{background:#00a86f}
+
+.actions{display:flex;flex-direction:column;gap:.5rem;align-items:flex-end}
+
+.empty{text-align:center;padding:4rem;color:var(--muted)}
+.empty h2{font-family:'Syne',sans-serif;font-size:1.4rem;color:var(--white);margin-bottom:.5rem}
+
+.tweet-preview{background:#0a0e13;border:1px solid var(--border);border-radius:8px;padding:1rem;font-size:.82rem;color:var(--text);white-space:pre-wrap;word-break:break-word;margin-top:.8rem;max-width:480px;line-height:1.6}
+
+footer{text-align:center;padding:2rem;color:var(--muted);font-family:'DM Mono',monospace;font-size:.65rem;border-top:1px solid var(--border);margin-top:3rem}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">𝕏 <span>Agent</span> Dashboard</div>
+  <div class="nav-meta">{{ now.strftime('%d %b %Y  %H:%M') }}</div>
+</nav>
+
+<div class="container">
+  <div class="page-header">
+    <h1>Event Post Queue</h1>
+    <p>Review AI-generated tweet drafts and approve or reject before publishing to X.</p>
+  </div>
+
+  {% set counts = namespace(pending=0,draft_sent=0,approved=0,posted=0) %}
+  {% for e in events %}
+    {% if e.status == 'pending' %}{% set counts.pending = counts.pending + 1 %}{% endif %}
+    {% if e.status == 'draft_sent' %}{% set counts.draft_sent = counts.draft_sent + 1 %}{% endif %}
+    {% if e.status == 'approved' %}{% set counts.approved = counts.approved + 1 %}{% endif %}
+    {% if e.status == 'posted' %}{% set counts.posted = counts.posted + 1 %}{% endif %}
+  {% endfor %}
+
+  <div class="stats">
+    <div class="stat"><div class="stat-num" style="color:var(--gold)">{{ counts.pending }}</div><div class="stat-label">Pending</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--purple)">{{ counts.draft_sent }}</div><div class="stat-label">Awaiting Review</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--green)">{{ counts.approved }}</div><div class="stat-label">Approved</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--accent)">{{ counts.posted }}</div><div class="stat-label">Posted</div></div>
+    <div class="stat"><div class="stat-num" style="color:var(--white)">{{ events|length }}</div><div class="stat-label">Total Events</div></div>
+  </div>
+
+  {% if events %}
+  <div class="events-grid">
+    {% for ev in events %}
+    <div class="event-card">
+      <div>
+        <div class="top">
+          <span class="event-id">{{ ev.event_id }}</span>
+          <span class="status-badge status-{{ ev.status or 'pending' }}">{{ ev.status or 'pending' }}</span>
+        </div>
+        <div class="event-name">{{ ev.event_name }}</div>
+        <div class="event-meta">
+          <span class="meta-pill">📅 {{ ev.event_date }}</span>
+          <span class="meta-pill">🕕 {{ ev.event_time }}</span>
+          <span class="meta-pill">📍 {{ ev.venue }}, {{ ev.city }}</span>
+          <span class="meta-pill">🎤 {{ ev.speaker_name }}</span>
+          {% if ev.post_schedule %}<span class="meta-pill">📤 Post: {{ ev.post_schedule }}</span>{% endif %}
+        </div>
+        {% if ev.approved_draft %}
+        <div class="tweet-preview">{{ ev.approved_draft }}</div>
+        {% elif ev.draft_1 %}
+        <div class="tweet-preview" style="opacity:.6">{{ ev.draft_1[:180] }}{% if ev.draft_1|length > 180 %}…{% endif %}</div>
+        {% endif %}
+        {% if ev.tweet_id %}
+        <div style="margin-top:.6rem"><a href="https://x.com/i/web/status/{{ ev.tweet_id }}" target="_blank" style="color:var(--accent);font-size:.78rem;font-family:'DM Mono',monospace">→ View on X ({{ ev.tweet_id }})</a></div>
+        {% endif %}
+      </div>
+      <div class="actions">
+        {% if ev.status in ('draft_sent',) %}
+        <a href="/event/{{ ev.event_id }}" class="btn btn-primary">Review Drafts →</a>
+        {% elif ev.status == 'pending' %}
+        <span style="font-size:.75rem;color:var(--muted)">Generating drafts…</span>
+        {% elif ev.status == 'approved' %}
+        <form method="POST" action="/post_now/{{ ev.event_id }}" onsubmit="return confirm('Post this tweet NOW?')">
+          <button type="submit" class="btn btn-green">Post Now</button>
+        </form>
+        <a href="/event/{{ ev.event_id }}" class="btn btn-outline">View</a>
+        {% elif ev.status in ('rejected','error','failed') %}
+        <form method="POST" action="/regenerate/{{ ev.event_id }}" onsubmit="return confirm('Regenerate drafts for this event?')">
+          <button type="submit" class="btn btn-outline">↺ Regenerate</button>
+        </form>
+        {% else %}
+        <a href="/event/{{ ev.event_id }}" class="btn btn-outline">View</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty">
+    <h2>No events yet</h2>
+    <p>Add events to events.xlsx with status = "pending" to get started.</p>
+  </div>
+  {% endif %}
+</div>
+
+<footer>X Agent · Powered by Claude AI · Auto-refreshes every 60s</footer>
+
+<script>setTimeout(() => location.reload(), 60000)</script>
+</body>
+</html>
